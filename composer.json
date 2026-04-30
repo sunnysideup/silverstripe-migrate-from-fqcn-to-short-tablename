@@ -1,0 +1,50 @@
+{
+  "name": "sunnysideup/migrate-from-fqcn-to-short-tablename",
+  "description": "If you have bad table names (with FQCN) then this method will fix up your tables to be short table names",
+  "type": "silverstripe-vendormodule",
+  "keywords": [
+    "fqcn",
+    "table names",
+    "migration",
+    "database",
+    "risky",
+    "table_name",
+    "short names"
+  ],
+  "license": "BSD-3-Clause",
+  "require": {
+    "silverstripe/framework": "^5.0",
+    "silverstripe/admin": "^2.0"
+  },
+  "require-dev": {
+    "sunnysideup/sswebpack_engine_only": "5.x-dev",
+    "silverleague/ideannotator": "*",
+    "phpunit/phpunit": "^9.6",
+    "squizlabs/php_codesniffer": "^3.7",
+    "silverstripe/standards": "^1",
+    "phpstan/extension-installer": "^1.3"
+  },
+  "autoload": {
+    "psr-4": {
+      "Sunnysideup\\MigrateFromFqcnToShortTablename\\": "src/"
+    }
+  },
+  "extra": {
+    "expose": [
+      "client/dist"
+    ]
+  },
+  "minimum-stability": "dev",
+  "prefer-stable": true,
+  "bin": [
+    "bin/sake-npm-build-migrate-from-fqcn-to-short-tablename.sh",
+    "bin/sake-npm-watch-migrate-from-fqcn-to-short-tablename.sh"
+  ],
+  "authors": [
+    {
+      "name": "Nicolaas Thiemen Francken",
+      "email": "modules@sunnysideup.co.nz",
+      "role": "lead developer"
+    }
+  ]
+}
