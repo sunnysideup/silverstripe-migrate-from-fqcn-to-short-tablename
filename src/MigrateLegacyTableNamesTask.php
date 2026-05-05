@@ -2,6 +2,7 @@
 
 namespace Sunnysideup\MigrateFromFqcnToShortTablename;
 
+use Override;
 use RuntimeException;
 use SilverStripe\Core\ClassInfo;
 use SilverStripe\Dev\BuildTask;
@@ -38,8 +39,10 @@ class MigrateLegacyTableNamesTask extends BuildTask
      * Table-name suffixes added by Versioned. The migration is applied to each
      * suffix variant alongside the base table.
      */
-    private const TABLE_SUFFIXES = ['', '_Live', '_Versions'];
+    private const array TABLE_SUFFIXES = ['', '_Live', '_Versions'];
 
+
+    #[Override]
     public function getOptions(): array
     {
         return [
@@ -92,28 +95,29 @@ class MigrateLegacyTableNamesTask extends BuildTask
                 // (2) Target table must exist.
                 if ($targetActual === null) {
                     $output->writeln(
-                        "<comment>[$class] legacy '$legacy' exists but target '$target' does not — skipping</comment>"
+                        sprintf("<comment>[%s] legacy '%s' exists but target '%s' does not — skipping</comment>", $class, $legacy, $target)
                     );
                     continue;
                 }
 
-                $legacyCount = (int) DB::query("SELECT COUNT(*) FROM \"$legacyActual\"")->value();
-                $targetCount = (int) DB::query("SELECT COUNT(*) FROM \"$targetActual\"")->value();
+                $legacyCount = (int) DB::query(sprintf('SELECT COUNT(*) FROM "%s"', $legacyActual))->value();
+                $targetCount = (int) DB::query(sprintf('SELECT COUNT(*) FROM "%s"', $targetActual))->value();
 
                 if ($legacyCount === 0) {
                     // Empty legacy table — safe to drop, nothing to copy.
                     if ($dryRun) {
-                        $output->writeln("<info>[DRY] [$class] would drop empty legacy table '$legacy'</info>");
+                        $output->writeln(sprintf("<info>[DRY] [%s] would drop empty legacy table '%s'</info>", $class, $legacy));
                     } else {
-                        DB::query("DROP TABLE \"$legacyActual\"");
-                        $output->writeln("<info>[$class] dropped empty legacy table '$legacy'</info>");
+                        DB::query(sprintf('DROP TABLE "%s"', $legacyActual));
+                        $output->writeln(sprintf("<info>[%s] dropped empty legacy table '%s'</info>", $class, $legacy));
                     }
+
                     continue;
                 }
 
                 if ($targetCount > 0) {
                     $output->writeln(
-                        "<comment>[$class] target '$target' already has $targetCount rows; legacy '$legacy' has $legacyCount — skipping (manual review)</comment>"
+                        sprintf("<comment>[%s] target '%s' already has %d rows; legacy '%s' has %s — skipping (manual review)</comment>", $class, $target, $targetCount, $legacy, $legacyCount)
                     );
                     continue;
                 }
@@ -123,12 +127,12 @@ class MigrateLegacyTableNamesTask extends BuildTask
 
                 if ($dryRun) {
                     $output->writeln(
-                        "<info>[DRY] [$class] would migrate $legacyCount rows '$legacy' -> '$target' and drop the legacy table</info>"
+                        sprintf("<info>[DRY] [%s] would migrate %s rows '%s' -> '%s' and drop the legacy table</info>", $class, $legacyCount, $legacy, $target)
                     );
                 } else {
-                    DB::query("DROP TABLE \"$legacyActual\"");
+                    DB::query(sprintf('DROP TABLE "%s"', $legacyActual));
                     $output->writeln(
-                        "<info>[$class] migrated $legacyCount rows '$legacy' -> '$target' and dropped legacy table</info>"
+                        sprintf("<info>[%s] migrated %s rows '%s' -> '%s' and dropped legacy table</info>", $class, $legacyCount, $legacy, $target)
                     );
                 }
             }
@@ -151,33 +155,33 @@ class MigrateLegacyTableNamesTask extends BuildTask
 
         if (!in_array('ID', $shared, true)) {
             throw new RuntimeException(
-                "Cannot migrate '$from' -> '$to': no shared ID column (cannot preserve IDs)"
+                sprintf("Cannot migrate '%s' -> '%s': no shared ID column (cannot preserve IDs)", $from, $to)
             );
         }
 
         $droppedFromLegacy = array_diff($fromColumns, $toColumns);
-        if ($droppedFromLegacy) {
+        if ($droppedFromLegacy !== []) {
             $output->writeln(
                 '<comment>  columns in legacy not present in target (will be dropped): '
                 . implode(', ', $droppedFromLegacy) . '</comment>'
             );
         }
 
-        $colList = implode(', ', array_map(static fn ($c) => "\"$c\"", $shared));
+        $colList = implode(', ', array_map(static fn ($c) => sprintf('"%s"', $c), $shared));
 
         if ($dryRun) {
-            $output->writeln("<comment>  [DRY] would run: INSERT INTO \"$to\" ($colList) SELECT $colList FROM \"$from\"</comment>");
+            $output->writeln(sprintf('<comment>  [DRY] would run: INSERT INTO "%s" (%s) SELECT %s FROM "%s"</comment>', $to, $colList, $colList, $from));
             return;
         }
 
         $conn = DB::get_conn();
         $conn->transactionStart();
         try {
-            $conn->query("INSERT INTO \"$to\" ($colList) SELECT $colList FROM \"$from\"");
+            $conn->query(sprintf('INSERT INTO "%s" (%s) SELECT %s FROM "%s"', $to, $colList, $colList, $from));
             $conn->transactionEnd();
-        } catch (Throwable $e) {
+        } catch (Throwable $throwable) {
             $conn->transactionRollback();
-            throw $e;
+            throw $throwable;
         }
     }
 }
