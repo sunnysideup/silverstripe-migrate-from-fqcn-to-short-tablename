@@ -67,7 +67,7 @@ class MigrateLegacyTableNamesTask extends BuildTask
 
         // tableList() returns [lowercase => actual_name]; build a fast lookup.
         $tableLookup = [];
-        foreach (DB::get_schema()->tableList() as $key => $actual) {
+        foreach (DB::get_schema()->tableList() as $actual) {
             $tableLookup[strtolower((string) $actual)] = $actual;
         }
 
